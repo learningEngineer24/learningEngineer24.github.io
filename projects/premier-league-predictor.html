@@ -229,7 +229,7 @@
             <div class="stat"><span class="stat-num">4/10</span><span class="stat-label">model's correct picks</span></div>
             <div class="stat"><span class="stat-num">1.123</span><span class="stat-label">model log loss <span class="muted-inline">(lower is better)</span></span></div>
             <div class="stat"><span class="stat-num">4/10</span><span class="stat-label">Elo challenger: 4/10 · 1.126</span></div>
-            <div class="stat"><span class="stat-num">n/a</span><span class="stat-label">bookmakers: comparison pending</span></div>
+            <div class="stat"><span class="stat-num">4/10</span><span class="stat-label">bookmakers: 4/10 · 1.158</span></div>
           </div>
 
           <p class="legend"><span class="lg lg-ok"></span> model got it right <span class="lg lg-miss"></span> model got it wrong <span class="draw-pill">Draw</span> the game was a draw</p>
@@ -309,12 +309,12 @@
             <li><strong>The banker lost.</strong> Brighton at 61% lost 0–1 at home to Newcastle, a Harvey Barnes penalty the only goal. High-confidence picks (60–70% bin) are now 4-for-9 at 64.1% mean confidence. The overconfidence at the top is still the open question, though nine games is too thin to read much into.</li>
             <li><strong>Both coin flips lost, and neither was close.</strong> Manchester United at 38% were thumped 0–4 by Brentford at Old Trafford, Brentford's second 4–0 in five days. Sunderland at 39% lost 0–2 to Tottenham. The model was only ever lukewarm on both, and both lost by two goals or more.</li>
             <li><strong>Draw watch rolls on.</strong> Three draws this week, none picked. Eighteen of the season's seventy games have now drawn; the model has made a draw its top pick exactly once in seventy. Draw probabilities sat 22–30% all week, never the top pick, never far off.</li>
-            <li><strong>Market comparison: pending.</strong> The football-data.co.uk E0 feed has not posted MW12 results or closing odds yet (checked Nov 30, 2026; still 110 rows through Nov 23), so there is no bookmaker score this week and none is invented here. The comparison will be added when the feed lands.</li>
+            <li><strong>Second week beating the market on log loss.</strong> Same 4/10 accuracy, but the ensemble's 1.123 beats the market's 1.158 — average odds, overround removed. Closing-line variants land 1.14–1.16, same story. Two model–market splits, one each: the model took Hull at 42% where the market had Palace at 50% implied, and Hull won 3–2; the market took Tottenham at 46% where the model had Sunderland at 39%, and Tottenham won 0–2. The Hull split is where the week's log-loss gap comes from: the market had Hull at 24% implied.</li>
             <li><strong>Home prior, third week: no detectable difference.</strong> The old spec also goes 4/10, with log loss 1.133 against the new spec's 1.123 and no pick flips. That is the expected result after three weeks; the prior was adopted on a 340-game tune window, not on single matchweeks. The v2 leg alone edges the ensemble on Brier (0.682 vs 0.684) but not on log loss (1.124 vs 1.123).</li>
             <li><strong>An away-heavy week, and the base rate had a bad one.</strong> Five away wins, two home wins, three draws. The always-home top pick went 2/10 with a 1.144 log loss. Seventy games in, the ensemble sits at 32/70 against the base rate's 31/70, and ahead on cumulative log loss too, 1.064 against 1.070, but the lead is one game, which is noise.</li>
-            <li><strong>Season tally: 32/70.</strong> The market line stays at 30/60 through MW11 while its MW12 comparison is pending; at sixty games its cumulative log loss was 1.024 against the ensemble's 1.054. Seventy games still say little about accuracy, and the gaps stay within noise.</li>
+            <li><strong>Season tally: 32/70.</strong> The market moves to 34/70, cumulative log loss 1.043 against the ensemble's 1.064. Seventy games still say little about accuracy, and the gaps stay within noise.</li>
           </ul>
-          <p class="muted-inline">Scores from web results (Vavel, plstats.uk, Rotascore, all agreeing) because the football-data.co.uk E0 feed has not posted MW12 results or closing odds yet (checked Nov 30, 2026; still 110 rows through Nov 23). Market comparison and calibration tracker update will be added when the feed lands. Next: the MW13 preview, Tuesday.</p>
+          <p class="muted-inline">Scores and closing odds from the refreshed football-data.co.uk E0 feed (Dec 1, 2026; 120 rows through Nov 29). Market = average odds across books, overround removed; closing-line variants land 1.14–1.16, same story. Odds spot-checked against second sources (Arsenal 2.03/3.71/3.36, Man Utd 2.24/3.68/2.87, Palace 1.88/3.66/3.89 all confirmed). Calibration tracker updated to 70 games. Next: the MW13 preview, Tuesday.</p>
         </div>
       </details>
 
