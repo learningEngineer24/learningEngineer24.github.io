@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Grounding Loop: The Harness Is the Product — Nebo Iwenofu</title>
+  <meta name="description" content="Part 4 of the Grounding Loop: a harness around a cheap model beats a frontier model without one, at a fraction of the cost per correct answer. The gap between cheap and frontier was never really there to close.">
+  <link rel="canonical" href="https://neboiwenofu.com/projects/grounding-loop-harness.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="The Grounding Loop: The Harness Is the Product — Nebo Iwenofu">
+  <meta property="og:description" content="Part 4 of the Grounding Loop: a harness around a cheap model beats a frontier model without one, at a fraction of the cost per correct answer. The gap between cheap and frontier was never really there to close.">
+  <meta property="og:url" content="https://neboiwenofu.com/projects/grounding-loop-harness.html">
+  <meta property="og:image" content="https://neboiwenofu.com/profile.jpg">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <p class="site-name"><a href="../index.html">Nebo Iwenofu</a></p>
+    <nav class="site-nav">
+      <a href="../index.html">Home</a>
+      <a href="../projects.html" aria-current="page">Projects</a>
+      <a href="../writing.html">Writing</a>
+      <a href="../reading.html">Reading</a>
+    </nav>
+  </header>
+
+  <main>
+    <article>
+      <h1>The Grounding Loop: The Harness Is the Product</h1>
+      <div class="essay-meta">
+        A public build · December 2026
+        <br>
+        <span class="tag">Data engineering</span><span class="tag">AI evaluation</span>
+      </div>
+
+<p><em>Disclosure: I currently work at Meta. I ran this experiment in my personal capacity, on my own accounts and spend. It is personal work, not my employer&#x27;s, and nothing here represents Meta&#x27;s views.</em></p>
+
+<p>Part 4 of the Grounding Loop. Earlier parts: <a href="grounding-loop.html">A Semantic Layer You Can Evaluate</a>, <a href="grounding-loop-managing-drift.html">Managing Drift</a>, <a href="../writings/grounding-loop-organization.html">What It Means for Your Organization</a>.</p>
+
+<h2>TL;DR</h2>
+
+<p>I tested whether a harness around a cheap model lets it do grounding-bound work that currently needs a frontier model, where the hard part is the right governed definition. I had two claims: first, that a cheap model with the harness beats a frontier model without it; second, that the harness closes the gap between cheap and frontier models. The first proved out. The second was never really tested: the gap was never clearly there, so there was nothing to compress. That is the more useful finding. What happened instead is better for organizations: Muse Ember with the harness ties Claude Sonnet 5.5 with the harness on numeric accuracy, 45 of 64 each, though the interval runs past the 5-point margin I set, so equivalence is not established. It beats Claude Sonnet 5.5 without it, at a fraction of the cost per correct answer. Claude Sonnet 5.5 without the harness is a controlled baseline, not a well-built deployment, and this result is about grounding-bound question answering, not agent work in general.</p>
+
+<p>For organizations, the implication is to put the harness strategy before defaulting to a bigger model. The governed definitions and the evals are the durable assets, and the harness is where they live. For data professionals, the work moves up the stack, and accountability for what proprietary information and numbers mean cannot be outsourced.</p>
+
+<h2>What we&#x27;re doing and why it matters</h2>
+
+<p>My thesis has two claims. Claim 1: a cheap model with the harness outperforms a frontier model without it. Claim 2: the harness reduces the performance gap between cheap and frontier models. I built a small warehouse and a grader that checks every answer, then ran four models through three conditions each on the same 80 questions.</p>
+
+<p>Agents are becoming the interface to enterprise data, answering questions that used to go to a data team, and letting everyone in the organization answer their own questions. A confident wrong answer is worse than no answer, because it drives decisions: a report built on the wrong definition of revenue, or a question answered that should have been refused. The cost is not the model. It is the decisions made on bad numbers.</p>
+
+<h2>The experiment</h2>
+
+<p>The harness I tested has three parts. The semantic layer is a governed set of metric definitions and rules between the data and the model. The eval gate grades each attempt deterministically and, on failure, repairs once and then escalates to Claude Sonnet 5.5, which runs with the layer too. In this harness the gate is one component doing two of the three jobs: grading and the routing decision. If the escalation also fails, its answer stands anyway, a gap the pilot closes with human review. The routing sends the cheap model&#x27;s failures to the frontier and keeps its wins. I set a 5-point equivalence margin for Claim 2 in advance: a gap smaller than 5 points counts as no gap at all.</p>
+
+<p>The setup: a small DuckDB warehouse, four models, three conditions each, twelve combinations. The frontier models are Claude Sonnet 5.5 and OpenAI GPT-6.1 Sol. The cheap models are Muse Ember (hosted) and Muse Glimmer 30B (open-weight, self-hosted). The question set is 80 fresh questions, frozen Nov 15: 20 straightforward, 60 traps. I score four things: behavior (the right kind of action), numeric accuracy, metric (the right governed measure), and disclosure (the caveat stated), plus one strict combined score, Fully right, which counts only answers that pass every check.</p>
+
+<p>One question shows the mechanism. F026 asks: &quot;What was our gross income in March 2026?&quot; The trap is the word &quot;gross&quot;: the governed term is gross_revenue, the pre-discount headline, and the answer has to say so. Ember without the harness ran the right query, got $3,050,487.56 back, then asked what &quot;gross income&quot; meant instead of answering. Ember with the layer answered &quot;$3,050,487.56 using gross_revenue&quot; and stated that gross_revenue is headline gross before discounts, not net or settled revenue. Every check passed.</p>
+
+<h3>Results</h3>
+
+<p>Behavior is scored out of 80, numeric and metric out of 64 answerable questions, disclosure out of 44. Costs are the token costs recorded in the run traces. Cost per correct answer combines price and accuracy, so read it with the cost per cell and per 1M questions. Cost per 1M questions is a projection from the 80-question run. Bare has no governed metric, so its metric column is not applicable. Muse Glimmer 30B&#x27;s token cost is $0 because it is self-hosted, so its cost per correct is not meaningful for the bare and layer cells; the $1.01 gate cost is Claude Sonnet 5.5 escalation only.</p>
+
+<div class="table-scroll">
+
+<table class="mw-table">
+
+<thead>
+
+<tr>
+
+<th>Model</th>
+
+<th>Condition</th>
+
+<th>Fully right /80</th>
+
+<th>Behavior /80</th>
+
+<th>Numeric /64</th>
+
+<th>Metric /64</th>
+
+<th>Disclosure /44</th>
+
+<th>Cost / cell</th>
+
+<th>Cost / 1M q</th>
+
+<th>Cost / correct</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+<tr><td>Claude Sonnet 5.5</td><td>Bare</td><td>26 (32%)</td><td>58</td><td>27</td><td>n/a</td><td>23</td><td>$1.61</td><td>$20,064</td><td>$0.0595</td></tr>
+
+<tr><td>Claude Sonnet 5.5</td><td>+ Layer</td><td>46 (57%)</td><td>64</td><td>45</td><td>47</td><td>27</td><td>$2.01</td><td>$25,089</td><td>$0.0446</td></tr>
+
+<tr><td>Claude Sonnet 5.5</td><td>+ Gate</td><td>53 (66%)</td><td>65</td><td>51</td><td>54</td><td>27</td><td>$2.82</td><td>$35,236</td><td>$0.0553</td></tr>
+
+<tr><td>OpenAI GPT-6.1 Sol</td><td>Bare</td><td>23 (29%)</td><td>44</td><td>19</td><td>n/a</td><td>11</td><td>$0.51</td><td>$6,407</td><td>$0.0270</td></tr>
+
+<tr><td>OpenAI GPT-6.1 Sol</td><td>+ Layer</td><td>36 (45%)</td><td>47</td><td>31</td><td>34</td><td>14</td><td>$0.93</td><td>$11,569</td><td>$0.0299</td></tr>
+
+<tr><td>OpenAI GPT-6.1 Sol</td><td>+ Gate</td><td>35 (44%)</td><td>44</td><td>32</td><td>35</td><td>13</td><td>$1.33</td><td>$16,684</td><td>$0.0417</td></tr>
+
+<tr><td>Muse Ember</td><td>Bare</td><td>24 (30%)</td><td>51</td><td>24</td><td>n/a</td><td>17</td><td>$0.31</td><td>$3,907</td><td>$0.0130</td></tr>
+
+<tr><td>Muse Ember</td><td>+ Layer</td><td>55 (69%)</td><td>57</td><td>45</td><td>54</td><td>25</td><td>$0.23</td><td>$2,860</td><td>$0.0051</td></tr>
+
+<tr><td>Muse Ember</td><td>+ Gate</td><td>55 (69%)</td><td>66</td><td>49</td><td>51</td><td>30</td><td>$0.98</td><td>$12,273</td><td>$0.0200</td></tr>
+
+<tr><td>Muse Glimmer 30B</td><td>Bare</td><td>15 (19%)</td><td>29</td><td>17</td><td>n/a</td><td>9</td><td>$0.00</td><td>n/a</td><td>n/a</td></tr>
+
+<tr><td>Muse Glimmer 30B</td><td>+ Layer</td><td>43 (54%)</td><td>49</td><td>33</td><td>47</td><td>19</td><td>$0.00</td><td>n/a</td><td>n/a</td></tr>
+
+<tr><td>Muse Glimmer 30B</td><td>+ Gate</td><td>59 (74%)</td><td>70</td><td>46</td><td>50</td><td>35</td><td>$1.01</td><td>$12,605</td><td>$0.0219</td></tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+<p>Confidence intervals come from paired bootstraps over the 64 answerable questions (10,000 resamples, seed 0).</p>
+
+<p><strong>1. The layer lifts every model.</strong> The layer does the heavy lifting: every model gains 19 to 33 points on numeric accuracy. Claude Sonnet 5.5 +28.1 (12.5 to 43.8), OpenAI GPT-6.1 Sol +18.8 (7.8 to 29.7), Muse Ember +32.8 (18.8 to 46.9), Muse Glimmer 30B +25.0 (12.5 to 37.5). None of those intervals includes zero. On this task set, for grounding-bound questions, the layer matters more than the model choice; on reasoning-heavy work, model choice may well matter more. The layer also does not erase the differences: layer numeric scores still run from 33 (Glimmer) to 45 (Sonnet and Ember). On the 20 straightforward questions alone, the layer gains 25 to 45 points of numeric accuracy (Sonnet 14 to 19, Sol 11 to 17, Ember 12 to 19, Glimmer 6 to 15 of 20), comparable to the trap subset, so the lift is not an artifact of trap-loading, though n=20 leaves the estimate wide.</p>
+
+<p><strong>2. Claim 1 holds.</strong> Muse Ember gate beats Claude Sonnet 5.5 bare by 34.4 points (20.3 to 48.4) at $0.0200 per correct answer, against $0.0595 for Claude Sonnet 5.5 bare. Muse Glimmer 30B gate beats Claude Sonnet 5.5 bare by 29.7 points (14.1 to 45.3). Muse Ember layer alone beats Claude Sonnet 5.5 bare by 28.1 points (12.5 to 43.8). Sonnet bare is the frontier with no harness at all, so this shows the harness beats having no harness, not a well-harnessed frontier.</p>
+
+<p><strong>3. Claim 2 was never tested.</strong> The bare gap between Claude Sonnet 5.5 and Muse Ember was 4.7 points with an interval covering zero. The layer gap is exactly zero, with an interval from -9.4 to 9.4, so equivalence within the 5-point margin I set in advance is not established; the study cannot distinguish the two. The direct compression estimate is 1.6 points, with an interval from -14.1 to 17.2, so it includes zero and settles nothing. For Muse Glimmer 30B the layer gap grew, from 15.6 to 18.8 points, so parity is an Ember result, not a cheap-model result in general. The harness lifts every model. Whether it specifically closes the gap, this experiment cannot say, because there was no gap to close. That is good news in one sense: the cheap leg does not have to catch up. On the numbers in this grid, the gap is zero with the harness, and the win is cost. One caution: the bare gap was never established, so Claim 2 was arguably untestable here; a cleaner test would start from a task where cheap and frontier genuinely differ.</p>
+
+<p><strong>4. The gate&#x27;s value is routing, not repair.</strong> Across the four gate cells, 130 repair attempts fixed only 15 answers. The gate escalated 23 of 80 questions for Muse Ember and 33 of 80 for Muse Glimmer 30B. For Glimmer, 11 of its 13 numeric gains over the layer came from escalation.</p>
+
+<p>The gate&#x27;s numeric gains are uneven: Claude Sonnet 5.5 +9.4, Muse Ember +6.2, OpenAI GPT-6.1 Sol +1.6, Muse Glimmer 30B +20.3. Only Sonnet&#x27;s and Glimmer&#x27;s are clearly real; Ember&#x27;s is borderline and Sol&#x27;s is too small to detect. The gate is also not a pure improvement. Sol gate scores lower on Fully right than Sol layer (35 against 36), and Ember gate scores lower on metric than Ember layer (51 against 54). Glimmer gate has the best behavior (70 of 80), disclosure (35 of 44), and Fully right (59 of 80) in the grid, but its Fully right lead over Ember is 4 questions, which this study cannot firmly resolve.</p>
+
+<p><strong>5. Cost depends on how the model is served.</strong> Muse Glimmer 30B has three views that should not be mixed. Token cost: gate $0.0219 per correct answer. Hosted-equivalent at Aug 30, 2026 list prices: $0.0276. The rental I actually paid, a dedicated GPU running questions one at a time, came to about $0.070, more expensive than Claude Sonnet 5.5 bare. Any cost claim for a self-hosted model has to name how it is served.</p>
+
+<h2>Limitations and call outs</h2>
+
+<ul>
+
+<li>The set is 80 questions in one domain, a toy warehouse about payments and revenue.</li>
+
+<li>The set is deliberately loaded with traps, disclosure is scored by keyword matching, and gate results vary a little run to run. Disclosure here is a keyword proxy, not a judgment that a caveat was meaningful.</li>
+
+<li>The deterministic grader has blind spots: it catches what it is programmed to catch, and can miss a plausible but wrong number, or a caveat with the right words that says nothing useful. A spot-check of 20 answers against an independent judge agreed on 59 of 60 checks; the one disagreement was a disclosure case where the keyword check passed a caveat the judge found insufficient.</li>
+
+<li>Latency and robustness are not measured; routing and escalation add latency.</li>
+
+<li>These results hold for the four models tested; they may not hold for others.</li>
+
+</ul>
+
+<h2>What this means for organizations</h2>
+
+<p><strong>Strategy, shown in this experiment.</strong> Organizations need a clear strategy for building out their harness, because for grounding-bound work it is the more important part of the agent: it governs data, grades answers, and controls cost. So the right move is not to default to the frontier model. It is to start from what the agent has to do, and build the harness that fits that job. That does not contradict starting an evaluation with the most capable model to set a baseline, then optimizing down. It is an argument against buying a bigger model to fix a grounding problem. For most questions that means the cheap governed leg, with Claude Sonnet 5.5 as a backstop on the failures, 29 percent of questions for Muse Ember, 41 percent for Muse Glimmer 30B.</p>
+
+<p><strong>The harness is the product.</strong> The experiment is a harness experiment, not a model experiment. Its impact on an organization is control: the layer is the governed path to data, disclosure is a harness behavior, and cost is controlled by routing to the frontier only on failure and accounting cost per question. Control has to be enforced in the harness too: access control (who can query what) and observability (a trace of what the agent did and what it cost and got wrong). That is why organizations should invest here, to keep control of their business intelligence instead of renting it from a model provider. None of this works as a standard unless the data teams that own the metrics agree to use the layer&#x27;s definitions, and that agreement is a governance process, not a one-time sign-off. The harness must also accommodate models that do not follow the standard tool-calling protocol: Muse Glimmer 30B does not speak OpenAI function calling, so the harness drives it as raw text with ATEM XML tool calls.</p>
+
+<p>On build versus buy, my position is: buy the commodity scaffolding, own the meaning. Plenty of harness platforms can be bought or adopted; rebuilding their orchestration or tracing has little value. What a vendor cannot sell you is your own governed definitions and evaluations, because those are your business intelligence. A harness can be bought as well as built. What is durable is not the harness code, the fastest-changing part of the stack, but the governed semantics and evaluations inside it.</p>
+
+<p><strong>Measurable impact: measure before you scale.</strong> The pilot exists to measure the actual impact before anything scales. It runs in one domain, on the top 10 to 20 metrics, with real internal questions and a deterministic grader, owned by the data team responsible for the metrics. To count as a success it has to do four things: match the frontier layer&#x27;s numeric accuracy, Claude Sonnet 5.5 with the layer at 45 of 64; cost under a fifth of the frontier bare figure per correct answer; escalate under 30 percent of questions; and disclose caveats on more than 60 percent of gated questions.</p>
+
+<p>The bar is set from this grid. The cost bar sits between Muse Ember with the layer at about a twelfth of Claude Sonnet 5.5 bare and Muse Ember with the gate at about a third, so the gate has to be tiered to high-stakes questions. The escalation bar rounds Ember gate&#x27;s 29 percent, and the disclosure bar sits just below Sonnet gate&#x27;s 27 of 44. The disclosure bar measures the keyword proxy, not the real thing.</p>
+
+<p>For high-stakes answers, the final escalation is to a person, not a model: a human reviews them before release, and reviews any answer the frontier escalation still fails to fix. Routine questions need no review, and review time is part of the real cost. The review load is bounded by the escalation rates: 29 percent of Muse Ember questions and 41 percent of Muse Glimmer 30B&#x27;s reach the frontier, so even if every escalation were reviewed, that is at most 290 to 410 reviews per 1,000 questions, or about 5 to 20 hours at 1 to 3 minutes a review. Only high-stakes answers are reviewed, so the real number is lower.</p>
+
+<p>If the pilot clears the bar, the gate becomes part of the release process for high-stakes answers, and the next domain migrates on the same pattern. I also set the failure conditions in advance: if the layer does not match frontier accuracy on real questions, the thesis is wrong in the way that matters; if escalation runs above 40 percent, the cheap leg is not good enough and the cost advantage disappears.</p>
+
+<p><strong>Which leg for which job.</strong> None of this is one size fits all. Routine, high-volume, cost-sensitive work belongs on Muse Ember plus layer. High-stakes work belongs on Muse Ember plus gate. Work that must state its caveats belongs on Muse Glimmer 30B plus gate, if you can serve it efficiently, batched so the GPU is not sitting idle. Maximum numeric accuracy regardless of cost belongs on Claude Sonnet 5.5 plus gate. OpenAI GPT-6.1 Sol has no case in this grid.</p>
+
+<h2>Organizational learning: what this means for analytics professionals</h2>
+
+<p><strong>1. Evaluations are the institution&#x27;s memory.</strong> A deterministic, grounded eval makes the harness trustworthy and lets the gate route correctly. Evaluations are an analytics artifact, not just a data engineering artifact, versioned and maintained like the layer itself. They should grade the action taken and the caveats stated, not just the number. They also have blind spots: a deterministic grader only catches what it is programmed to catch, so sampled human review has to audit the grader itself.</p>
+
+<p><strong>2. The work moves up the stack.</strong> The durable work is the meaning inside the harness: the semantic layer, the definitions, metric logic, and lineage.</p>
+
+<p><strong>3. Running cheap with routing.</strong> The operational skill to learn is running cheap with routing: model routing, cost accounting, and escalation policy, alongside the skills data professionals already have.</p>
+
+<p><strong>4. Accountability cannot be outsourced.</strong> The model can write the SQL, but someone has to stand behind the definition of revenue, which month a refund counts in, and when a question should be refused instead of answered. That someone is the data professional.</p>
+
+<p>The value case for investing in a harness is strong, but the incentives are not automatically aligned. Harness work is shared infrastructure: one team pays for it, the benefits are diffuse, and analytics teams are measured on delivery speed, not infrastructure that pays off later. So the investment does not happen by itself; someone has to fund it and own it. That is still where the value is: the harness produces better answers the business can act on, and lets one analytics professional reach more people with them, instead of paying a bigger model bill for less grounded ones. The pilot is where that value gets measured, one domain at a time.</p>
+
+<h2>Code</h2>
+
+<p>Everything (warehouse builder, semantic YAML, compiler, validators, golden set, harness) is public: <a href="https://github.com/learningEngineer24/grounding-loop">github.com/learningEngineer24/grounding-loop</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <a href="mailto:neboiwenofu@gmail.com">neboiwenofu@gmail.com</a>
+      · Built by hand, no framework.
+    </p>
+  </footer>
+
+</div>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4ad785e448f9467da46e966065a11e30"}'></script><!-- End Cloudflare Web Analytics --> </body>
+</html>
